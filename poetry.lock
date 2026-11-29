@@ -485,18 +485,18 @@ uvloop = ["uvloop (>=0.15.2) ; sys_platform != \"win32\"", "winloop (>=0.5.0) ; 
 
 [[package]]
 name = "blacken-docs"
-version = "1.20.0"
+version = "1.21.0"
 description = "Run Black on Python code blocks in documentation files."
 optional = false
-python-versions = ">=3.9"
+python-versions = ">=3.11"
 groups = ["dev"]
 files = [
-    {file = "blacken_docs-1.20.0-py3-none-any.whl", hash = "sha256:a0d842811ee07802dec920d3cf831e21f6eb017712748b488489aa3688770f1e"},
-    {file = "blacken_docs-1.20.0.tar.gz", hash = "sha256:2d5b6caf6e7da5694b1eba97f9132c1ab9f14f221c82205ec473a6e74fbb2c6d"},
+    {file = "blacken_docs-1.21.0-py3-none-any.whl", hash = "sha256:701613e751b737c136654c7ba6d1078903ba3c111f281a06f86c7e7f71c368cf"},
+    {file = "blacken_docs-1.21.0.tar.gz", hash = "sha256:f4b51322e081fc421dc23b5d0d690c34bc7a3fd2f0904377322167b4a9a85df4"},
 ]
 
 [package.dependencies]
-black = ">=22.1"
+black = ">=23.1"
 
 [[package]]
 name = "certifi"
@@ -3577,4 +3577,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "473614078a2ca7637399bb09981086ec9af0c14e3aed3c52fc975c52e312cec9"
+content-hash = "7418a276be486dde2950350b1a87a0c46ec9b779fd3666604f8317bdc9f691ce"
