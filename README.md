@@ -1,14 +1,6 @@
-[![size_badge](https://img.shields.io/github/repo-size/gjohansson-ST/pytrafikverket?style=for-the-badge&cacheSeconds=3600)](https://github.com/gjohansson-ST/pytrafikverket)
-[![version_badge](https://img.shields.io/github/v/release/gjohansson-ST/pytrafikverket?label=Latest%20release&style=for-the-badge&cacheSeconds=3600)](https://github.com/gjohansson-ST/pytrafikverket/releases/latest)
-[![download_badge](https://img.shields.io/pypi/dm/pytrafikverket?style=for-the-badge&cacheSeconds=3600)](https://github.com/gjohansson-ST/pytrafikverket/releases/latest)
-![GitHub Repo stars](https://img.shields.io/github/stars/gjohansson-ST/pytrafikverket?style=for-the-badge&cacheSeconds=3600)
-![GitHub Issues or Pull Requests](https://img.shields.io/github/issues/gjohansson-ST/pytrafikverket?style=for-the-badge&cacheSeconds=3600)
-![GitHub License](https://img.shields.io/github/license/gjohansson-ST/pytrafikverket?style=for-the-badge&cacheSeconds=3600)
+[![size_badge](https://img.shields.io/github/repo-size/gjohansson-ST/pytrafikverket?style=for-the-badge&cacheSeconds=3600)](https://github.com/gjohansson-ST/pytrafikverket) [![version_badge](https://img.shields.io/github/v/release/gjohansson-ST/pytrafikverket?label=Latest%20release&style=for-the-badge&cacheSeconds=3600)](https://github.com/gjohansson-ST/pytrafikverket/releases/latest) [![download_badge](https://img.shields.io/pypi/dm/pytrafikverket?style=for-the-badge&cacheSeconds=3600)](https://github.com/gjohansson-ST/pytrafikverket/releases/latest) ![GitHub Repo stars](https://img.shields.io/github/stars/gjohansson-ST/pytrafikverket?style=for-the-badge&cacheSeconds=3600) ![GitHub Issues or Pull Requests](https://img.shields.io/github/issues/gjohansson-ST/pytrafikverket?style=for-the-badge&cacheSeconds=3600) ![GitHub License](https://img.shields.io/github/license/gjohansson-ST/pytrafikverket?style=for-the-badge&cacheSeconds=3600) [![Made for Home Assistant](https://img.shields.io/badge/Made_for-Home%20Assistant-blue?style=for-the-badge&logo=homeassistant)](https://github.com/home-assistant) [![Discord](https://img.shields.io/discord/872446427664625664?style=for-the-badge&label=Discord&cacheSeconds=3600)](https://discord.gg/EG7cWFQMGW)
 
-[![Made for Home Assistant](https://img.shields.io/badge/Made_for-Home%20Assistant-blue?style=for-the-badge&logo=homeassistant)](https://github.com/home-assistant)
-
-[![Sponsor me](https://img.shields.io/badge/Sponsor-Me-blue?style=for-the-badge&logo=github)](https://github.com/sponsors/gjohansson-ST)
-[![Discord](https://img.shields.io/discord/872446427664625664?style=for-the-badge&label=Discord&cacheSeconds=3600)](https://discord.gg/EG7cWFQMGW)
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub_Sponsors-Sponsor_me-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/gjohansson-ST) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/gjohansson) [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-Support_me-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/gjohansson)
 
 # pytrafikverket
 
