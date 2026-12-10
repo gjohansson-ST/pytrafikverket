@@ -2706,14 +2706,14 @@ testing = ["process-tests", "pytest-xdist", "virtualenv"]
 
 [[package]]
 name = "pytest-github-actions-annotate-failures"
-version = "0.4.2"
+version = "0.4.3"
 description = "pytest plugin to annotate failed tests with a workflow command for GitHub Actions"
 optional = false
 python-versions = ">=3.10"
 groups = ["dev"]
 files = [
-    {file = "pytest_github_actions_annotate_failures-0.4.2-py3-none-any.whl", hash = "sha256:02911cd3b55f235328a334f8ca6037a89944398b8e8b028c82de97111eff4071"},
-    {file = "pytest_github_actions_annotate_failures-0.4.2.tar.gz", hash = "sha256:5dd18304512361788bc7b5c5c805db853f03f4950c6be09b088de6bab8e2e6c9"},
+    {file = "pytest_github_actions_annotate_failures-0.4.3-py3-none-any.whl", hash = "sha256:6a9cb6ba8e437f9933d007334824d561bf9f452b05823cefd456b7f8dc240eeb"},
+    {file = "pytest_github_actions_annotate_failures-0.4.3.tar.gz", hash = "sha256:f928cb11af8272ec3eadd51bba8e6395cc3d7f54cf2652b73127b2394f055854"},
 ]
 
 [package.dependencies]
@@ -3568,4 +3568,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "6646b476dffe30f9acbb625e0b08b7689796e122ec0fe1f377d6b4b9eec88e3c"
+content-hash = "b1066f0f2e4d1f44d2c8cc45823551c8fad390ed6e6f67fbe6273ea85dc208c8"
