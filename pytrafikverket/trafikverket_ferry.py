@@ -93,10 +93,12 @@ class TrafikverketFerry(TrafikverketBase):
         self,
         from_harbor_name: str,
         to_harnbor_name: str = "",
-        after_time: datetime = datetime.now(),
+        after_time: datetime | None = None,
         number_of_stops: int = 1,
     ) -> list[FerryStopModel]:
         """Enable retrieval of next departures."""
+        if after_time is None:
+            after_time = datetime.now()
         date_as_text = after_time.strftime(DATE_TIME_FORMAT)
 
         filters: list[FieldFilter | Filter] = [
@@ -133,7 +135,7 @@ class TrafikverketFerry(TrafikverketBase):
         self,
         from_harbor_name: str,
         to_harnbor_name: str = "",
-        after_time: datetime = datetime.now(),
+        after_time: datetime | None = None,
     ) -> FerryStopModel:
         """Enable retrieval of next departure."""
         stops = await self.async_get_next_ferry_stops(
