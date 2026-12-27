@@ -7,6 +7,7 @@ import aiofiles
 import aiohttp
 import pytest
 from aiointercept import aiointercept
+from lxml import etree
 
 from pytrafikverket.const import API_URL
 from pytrafikverket.exceptions import NoTrainAnnouncementFound
@@ -22,7 +23,8 @@ AFTER_TIME = datetime(2026, 11, 27, 17, 0, tzinfo=ZoneInfo("Europe/Stockholm"))
 
 async def _read(name: str) -> str:
     async with aiofiles.open(f"tests/{name}.xml", encoding="utf-8") as f:
-        return await f.read()
+        content: str = await f.read()
+    return content
 
 
 async def _register(mock_http: aiointercept, arrivals: str, departures: str) -> None:
@@ -35,6 +37,18 @@ def _request_body(mock_http: aiointercept, index: int) -> str:
     captured = mock_http.ordered_requests[index][1].captured_body
     assert captured is not None
     return captured.decode()
+
+
+def _and_filters(mock_http: aiointercept) -> list[list[tuple[str, str, str]]]:
+    """Return the AND filters nested in the OR filter of the departure query."""
+    root = etree.fromstring(_request_body(mock_http, 1))
+    return [
+        [
+            (str(node.tag), node.attrib["name"], node.attrib["value"])
+            for node in and_node
+        ]
+        for and_node in root.findall("QUERY/FILTER/OR/AND")
+    ]
 
 
 @pytest.mark.allow_hosts(["127.0.0.1"])
@@ -53,27 +67,10 @@ async def test_intermediate_station_found(mock_http: aiointercept) -> None:
     assert mock_http.call_count == 2
 
 
-@pytest.mark.parametrize(
-    ("arrivals", "departures"),
-    [
-        pytest.param(
-            "train_arrivals_wrong_direction",
-            "train_departures_wrong_direction",
-            id="arrives_before_departure",
-        ),
-        pytest.param(
-            "train_arrivals_other_day",
-            "train_departures_intermediate",
-            id="different_scheduled_departure",
-        ),
-    ],
-)
 @pytest.mark.allow_hosts(["127.0.0.1"])
-async def test_departure_not_stopping_afterwards_filtered(
-    mock_http: aiointercept, arrivals: str, departures: str
-) -> None:
-    """Departures whose run does not arrive later at the destination are dropped."""
-    await _register(mock_http, arrivals, departures)
+async def test_no_departure_found(mock_http: aiointercept) -> None:
+    """An empty departure response raises."""
+    await _register(mock_http, "train_arrivals_intermediate", "train_arrivals_empty")
     async with aiohttp.ClientSession() as session:
         api = TrafikverketTrain(session, "test_api_key")
         with pytest.raises(NoTrainAnnouncementFound):
@@ -95,29 +92,21 @@ async def test_destination_in_to_location_without_arrivals(
         )
 
     assert [stop.train_stop_id for stop in stops] == ["a2"]
+    assert _and_filters(mock_http) == []
 
 
-@pytest.mark.parametrize(
-    ("number_of_stops", "expected_ids"),
-    [
-        pytest.param(1, ["a1"], id="one"),
-        pytest.param(2, ["a1", "a2"], id="two"),
-        pytest.param(3, ["a1", "a2", "a3"], id="all"),
-    ],
-)
 @pytest.mark.allow_hosts(["127.0.0.1"])
-async def test_number_of_stops_caps_result(
-    mock_http: aiointercept, number_of_stops: int, expected_ids: list[str]
-) -> None:
-    """The number of stops limits the result even if more match."""
+async def test_number_of_stops(mock_http: aiointercept) -> None:
+    """The number of stops is the limit of the departure query."""
     await _register(mock_http, "train_arrivals_multiple", "train_departures_multiple")
     async with aiohttp.ClientSession() as session:
         api = TrafikverketTrain(session, "test_api_key")
         stops = await api.async_get_next_train_stops(
-            FROM_STATION, TO_STATION, AFTER_TIME, number_of_stops=number_of_stops
+            FROM_STATION, TO_STATION, AFTER_TIME, number_of_stops=3
         )
 
-    assert [stop.train_stop_id for stop in stops] == expected_ids
+    assert [stop.train_stop_id for stop in stops] == ["a1", "a2", "a3"]
+    assert 'limit="3"' in _request_body(mock_http, 1)
 
 
 @pytest.mark.allow_hosts(["127.0.0.1"])
@@ -132,6 +121,7 @@ async def test_get_train_stop(mock_http: aiointercept) -> None:
 
     assert stop.train_stop_id == "a1"
     assert stop.product_description == ["Pendeltåg"]
+    assert len(_and_filters(mock_http)) == 1
 
 
 @pytest.mark.allow_hosts(["127.0.0.1"])
@@ -146,11 +136,26 @@ async def test_request_bodies(mock_http: aiointercept) -> None:
     assert 'name="ActivityType" value="Ankomst"' in arrival_body
     assert 'name="LocationSignature" value="Lg"' in arrival_body
     assert 'limit="50"' in arrival_body
+    assert 'orderby="AdvertisedTimeAtLocation asc"' in arrival_body
 
     departure_body = _request_body(mock_http, 1)
     assert 'name="ActivityType" value="Avgang"' in departure_body
     assert 'name="LocationSignature" value="Cst"' in departure_body
-    for ident in ("2528", "2530", "2532"):
-        assert f'EQ name="AdvertisedTrainIdent" value="{ident}"' in departure_body
     assert 'EQ name="ToLocation.LocationName" value="Lg"' in departure_body
     assert 'EQ name="ViaToLocation.LocationName" value="Lg"' in departure_body
+    assert _and_filters(mock_http) == [
+        [
+            ("EQ", "AdvertisedTrainIdent", ident),
+            (
+                "EQ",
+                "ScheduledDepartureDateTime",
+                "2026-11-27T00:00:00.000+01:00",
+            ),
+            ("LT", "AdvertisedTimeAtLocation", f"2026-11-27T{arrival}:00.000+01:00"),
+        ]
+        for ident, arrival in (
+            ("2528", "17:41"),
+            ("2530", "18:11"),
+            ("2532", "18:41"),
+        )
+    ]
