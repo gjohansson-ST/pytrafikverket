@@ -1,41 +1,38 @@
 """Tests for Trafikverket Ferry."""
 
-from datetime import UTC, datetime
-from unittest.mock import AsyncMock, Mock, patch
+from datetime import datetime
 
 import aiohttp
 import pytest
+from aiointercept import aiointercept
+from lxml import etree
 
-from pytrafikverket.const import DATE_TIME_FORMAT
+from pytrafikverket.const import API_URL
 from pytrafikverket.exceptions import NoFerryFound
-from pytrafikverket.filters import FieldFilter
 from pytrafikverket.trafikverket_ferry import TrafikverketFerry
 
-NOW = datetime(2030, 1, 2, 3, 4, 5, tzinfo=UTC)
+EMPTY_RESPONSE = "<RESPONSE><RESULT></RESULT></RESPONSE>"
 
 
+@pytest.mark.allow_hosts(["127.0.0.1"])
 @pytest.mark.parametrize(
     "method", ["async_get_next_ferry_stop", "async_get_next_ferry_stops"]
 )
-async def test_after_time_defaults_to_now(method: str) -> None:
+async def test_after_time_defaults_to_now(method: str, mock_http: aiointercept) -> None:
     """Test departures are searched from the time of the call by default."""
+    mock_http.post(API_URL, body=EMPTY_RESPONSE, status=200)
+
     async with aiohttp.ClientSession() as session:
         ferry_api = TrafikverketFerry(session, "test_api_key")
-        with (
-            patch(
-                "pytrafikverket.trafikverket.Trafikverket.async_make_request",
-                AsyncMock(return_value=[]),
-            ) as make_request,
-            patch(
-                "pytrafikverket.trafikverket_ferry.datetime",
-                Mock(now=Mock(return_value=NOW)),
-            ),
-            pytest.raises(NoFerryFound),
-        ):
+        before = datetime.now()
+        with pytest.raises(NoFerryFound):
             await getattr(ferry_api, method)("Ekerö")
+        after = datetime.now()
 
-    filters = make_request.call_args.args[4]
-    departure_filter = next(
-        f for f in filters if isinstance(f, FieldFilter) and f.name == "DepartureTime"
+    _, request = mock_http.ordered_requests[0]
+    assert request.captured_body is not None
+    departure_time = etree.fromstring(request.captured_body).xpath(
+        "/REQUEST/QUERY/FILTER/GTE[@name='DepartureTime']/@value"
     )
-    assert departure_filter.value == NOW.strftime(DATE_TIME_FORMAT)
+    assert len(departure_time) == 1
+    assert before <= datetime.fromisoformat(str(departure_time[0])) <= after
