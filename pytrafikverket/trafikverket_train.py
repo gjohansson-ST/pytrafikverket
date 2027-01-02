@@ -13,8 +13,17 @@ from .exceptions import (
     NoTrainAnnouncementFound,
     NoTrainStationFound,
 )
-from .filters import FieldFilter, FieldSort, FilterOperation, OrFilter, SortOrder
+from .filters import (
+    AndFilter,
+    FieldFilter,
+    FieldSort,
+    Filter,
+    FilterOperation,
+    OrFilter,
+    SortOrder,
+)
 from .helpers import (
+    NodeHelper,
     station_from_xml_node,
     train_stop_from_xml_node,
 )
@@ -115,6 +124,75 @@ class TrafikverketTrain(TrafikverketBase):
 
         return result
 
+    async def _async_get_destination_filter(
+        self, to_station: StationInfoModel, date_as_text: str
+    ) -> OrFilter:
+        """Return a filter for trains that stop at the destination.
+
+        ToLocation and ViaToLocation only list the final destination and the
+        major stations, so trains to smaller stations are matched on the train
+        runs that arrive at the destination after the departure.
+        """
+        arrivals = await self._api.async_make_request(
+            "TrainAnnouncement",
+            self.version,
+            self.namespace,
+            [
+                "AdvertisedTrainIdent",
+                "ScheduledDepartureDateTime",
+                "AdvertisedTimeAtLocation",
+            ],
+            [
+                FieldFilter(FilterOperation.EQUAL, "ActivityType", "Ankomst"),
+                FieldFilter(
+                    FilterOperation.EQUAL, "LocationSignature", to_station.signature
+                ),
+                FieldFilter(
+                    FilterOperation.GREATER_THAN_EQUAL,
+                    "AdvertisedTimeAtLocation",
+                    date_as_text,
+                ),
+            ],
+            50,
+            [FieldSort("AdvertisedTimeAtLocation", SortOrder.ASCENDING)],
+        )
+        filters: list[Filter] = [
+            FieldFilter(
+                FilterOperation.EQUAL,
+                "ViaToLocation.LocationName",
+                to_station.signature,
+            ),
+            FieldFilter(
+                FilterOperation.EQUAL, "ToLocation.LocationName", to_station.signature
+            ),
+        ]
+        for arrival in arrivals:
+            helper = NodeHelper(arrival)
+            train_ident = helper.get_text("AdvertisedTrainIdent")
+            scheduled_departure = helper.get_text("ScheduledDepartureDateTime")
+            if train_ident is None or scheduled_departure is None:
+                continue
+            filters.append(
+                AndFilter(
+                    [
+                        FieldFilter(
+                            FilterOperation.EQUAL, "AdvertisedTrainIdent", train_ident
+                        ),
+                        FieldFilter(
+                            FilterOperation.EQUAL,
+                            "ScheduledDepartureDateTime",
+                            scheduled_departure,
+                        ),
+                        FieldFilter(
+                            FilterOperation.LESS_THAN,
+                            "AdvertisedTimeAtLocation",
+                            helper.get_text("AdvertisedTimeAtLocation"),
+                        ),
+                    ]
+                )
+            )
+        return OrFilter(filters)
+
     async def async_get_train_stop(
         self,
         from_station: StationInfoModel,
@@ -134,20 +212,7 @@ class TrafikverketTrain(TrafikverketBase):
             FieldFilter(
                 FilterOperation.EQUAL, "AdvertisedTimeAtLocation", date_as_text
             ),
-            OrFilter(
-                [
-                    FieldFilter(
-                        FilterOperation.EQUAL,
-                        "ViaToLocation.LocationName",
-                        to_station.signature,
-                    ),
-                    FieldFilter(
-                        FilterOperation.EQUAL,
-                        "ToLocation.LocationName",
-                        to_station.signature,
-                    ),
-                ]
-            ),
+            await self._async_get_destination_filter(to_station, date_as_text),
         ]
 
         if product_description:
@@ -199,20 +264,7 @@ class TrafikverketTrain(TrafikverketBase):
                 "AdvertisedTimeAtLocation",
                 date_as_text,
             ),
-            OrFilter(
-                [
-                    FieldFilter(
-                        FilterOperation.EQUAL,
-                        "ViaToLocation.LocationName",
-                        to_station.signature,
-                    ),
-                    FieldFilter(
-                        FilterOperation.EQUAL,
-                        "ToLocation.LocationName",
-                        to_station.signature,
-                    ),
-                ]
-            ),
+            await self._async_get_destination_filter(to_station, date_as_text),
         ]
 
         if product_description:
